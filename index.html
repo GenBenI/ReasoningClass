@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>מסע בחקר ההיגיון ב-LLMs</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Assistant:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm Neutrals with Teal Accent -->
+    <!-- Application Structure Plan: A single-page, vertical scrolling "Project Journey" structure. It starts with an intro, then moves chronologically through the three main stages of the project (CoT, Single-Model, Cross-Model), and ends with a summary. A sticky navigation bar allows users to either follow the narrative flow by scrolling or jump directly to a specific stage. This structure was chosen because it effectively tells the story of the project, highlighting the progression, challenges, and outcomes in an engaging, easy-to-follow narrative format, which is more effective for a presentation than a static slide deck. -->
+    <!-- Visualization & Content Choices: 
+        - Report Info: Stage 1 results (Baseline vs CoT). Goal: Compare. Viz: Side-by-side HTML cards. Interaction: None. Justification: Clear visual comparison of text outputs. Library: HTML/Tailwind.
+        - Report Info: Stage 2/3 problems. Goal: Organize. Viz: Stepped list/timeline. Interaction: None. Justification: Shows the sequence of debugging. Library: HTML/Tailwind.
+        - Report Info: Stage 3 failure (0% success). Goal: Impact. Viz: Bar Chart. Interaction: Hover tooltip. Justification: A chart provides more visual impact for a key failure metric than plain text. Library: Chart.js (Canvas).
+        - CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Assistant', sans-serif;
+            scroll-behavior: smooth;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 40vh;
+        }
+        .nav-link.active {
+            color: #0d9488;
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+    <header class="bg-white/80 backdrop-blur-lg shadow-sm sticky top-0 z-50">
+        <nav class="container mx-auto px-6 py-4 flex justify-between items-center">
+            <h1 class="text-xl md:text-2xl font-bold text-teal-700">חקר יכולות ההיגיון ב-LLMs</h1>
+            <div class="hidden md:flex space-x-8 rtl:space-x-reverse font-semibold">
+                <a href="#intro" class="nav-link text-gray-600 hover:text-teal-600 transition-colors duration-300">מבוא</a>
+                <a href="#stage1" class="nav-link text-gray-600 hover:text-teal-600 transition-colors duration-300">שלב א': CoT</a>
+                <a href="#stage2" class="nav-link text-gray-600 hover:text-teal-600 transition-colors duration-300">שלב ב': מודל יחיד</a>
+                <a href="#stage3" class="nav-link text-gray-600 hover:text-teal-600 transition-colors duration-300">שלב ג': ריבוי מודלים</a>
+                <a href="#summary" class="nav-link text-gray-600 hover:text-teal-600 transition-colors duration-300">סיכום</a>
+            </div>
+            <div class="md:hidden">
+                 <select id="mobile-nav" class="bg-white border border-gray-300 rounded-md p-2">
+                    <option value="#intro">מבוא</option>
+                    <option value="#stage1">שלב א': CoT</option>
+                    <option value="#stage2">שלב ב': מודל יחיד</option>
+                    <option value="#stage3">שלב ג': ריבוי מודלים</option>
+                    <option value="#summary">סיכום</option>
+                </select>
+            </div>
+        </nav>
+    </header>
+
+    <main class="container mx-auto px-6 py-12">
+
+        <section id="intro" class="text-center mb-24 min-h-[60vh] flex flex-col justify-center">
+            <h2 class="text-4xl md:text-5xl font-bold mb-4">מסע בחקר ההיגיון (Reasoning) במודלי שפה</h2>
+            <p class="text-lg md:text-xl text-gray-600 max-w-3xl mx-auto">
+                אפליקציה זו מתארת את תהליך העבודה על תרגיל "Assignment 04 – Reasoning". מטרת התרגיל הייתה לחקור וליישם טכניקות מתקדמות לשיפור יכולות ההיגיון של מודלי שפה גדולים, החל מ"שרשרת מחשבה" ועד ל"עקביות-עצמית". בואו נצא למסע ונגלה את האתגרים, הפתרונות והמסקנות.
+            </p>
+        </section>
+
+        <section id="stage1" class="mb-24">
+            <h3 class="text-3xl font-bold text-center mb-2">שלב א': בניית שרשרת מחשבה (CoT) בסיסית</h3>
+            <p class="text-lg text-gray-600 text-center mb-12 max-w-3xl mx-auto">בשלב הראשון, המטרה הייתה פשוטה: לאפשר למודל להשתמש בהנחיית "שרשרת מחשבה" כדי לספק תשובות מנומקות יותר. המשימה כללה יצירת פונקציית מעטפת שתפעיל את המודל עם או בלי הנחיית CoT, אך גם משימה פשוטה יכולה להציב אתגרים.</p>
+            
+            <div class="bg-white p-8 rounded-xl shadow-lg border border-gray-200">
+                <div class="grid md:grid-cols-3 gap-8 text-center">
+                    <div>
+                        <div class="flex justify-center mb-4">
+                            <span class="bg-red-100 text-red-700 p-4 rounded-full text-3xl">⚠️</span>
+                        </div>
+                        <h4 class="text-xl font-bold mb-2">האתגר: `NameError`</h4>
+                        <p class="text-gray-600">בעת הרצת הקוד, התקבלה שגיאה בסיסית שנוצרה מקריאה לפונקציה (`call_gemini`) לפני שהיא הוגדרה. זהו תרחיש נפוץ בפיתוח, המדגיש את חשיבות סדר הפעולות בקוד.</p>
+                    </div>
+                    <div>
+                        <div class="flex justify-center mb-4">
+                            <span class="bg-blue-100 text-blue-700 p-4 rounded-full text-3xl">✅</span>
+                        </div>
+                        <h4 class="text-xl font-bold mb-2">הפתרון</h4>
+                        <p class="text-gray-600">הפתרון היה ישיר: הוספת תא קוד חדש המגדיר את פונקציית `call_gemini` לתקשורת עם ה-API, יחד עם הנחיות ברורות לניהול מפתח ה-API. </p>
+                    </div>
+                    <div>
+                        <div class="flex justify-center mb-4">
+                            <span class="bg-green-100 text-green-700 p-4 rounded-full text-3xl">✨</span>
+                        </div>
+                        <h4 class="text-xl font-bold mb-2">התוצאה: הצלחה!</h4>
+                        <p class="text-gray-600">הפתרון עבד באופן מלא. התקבלו תשובות נכונות ומנומקות, והשוואה בין המצבים הראתה את הערך המוסף של CoT.</p>
+                    </div>
+                </div>
+                <hr class="my-8 border-gray-200">
+                <div>
+                    <h4 class="text-xl font-bold mb-4 text-center">ערך מוסף של CoT: השוואת תוצאות</h4>
+                    <div class="grid md:grid-cols-2 gap-6">
+                        <div class="bg-gray-100 p-6 rounded-lg">
+                            <h5 class="font-bold mb-2">תשובה בסיסית</h5>
+                            <p class="text-sm">"לא, לא כל הבלופים הם בהכרח גלורפים. אמנם כל הבלופים הם תת-קבוצה של מימים, וחלק מהמימים הם גלורפים, אך אין ערובה לכך שהמימים שהם גלורפים חופפים לבלופים."</p>
+                        </div>
+                        <div class="bg-teal-50 border border-teal-200 p-6 rounded-lg">
+                            <h5 class="font-bold text-teal-800 mb-2">תשובה עם שרשרת מחשבה (CoT)</h5>
+                            <p class="text-sm text-teal-900">"לא, לא כל הבלופים הם בהכרח גלורפים. הנחת היסוד אומרת שכל הבלופים הם תת-קבוצה של מימים. עם זאת, רק *חלק* מהמימים הם גלורפים. ייתכן שיש מימים רבים שאינם גלורפים. **חשבו על זה עם דיאגרמת ון:** עיגול הבלופים יהיה כולו בתוך עיגול המימים. עיגול הגלורפים יחפוף לעיגול המימים, אך לא בהכרח יכיל אותו במלואו, ולכן לא בהכרח יכיל את עיגול הבלופים."</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="stage2" class="mb-24">
+            <h3 class="text-3xl font-bold text-center mb-2">שלב ב': עקביות-עצמית עם מודל יחיד</h3>
+            <p class="text-lg text-gray-600 text-center mb-12 max-w-3xl mx-auto">בשלב זה, המטרה הייתה להעלות את רמת האמינות. הרעיון היה ליישם "עקביות-עצמית" על ידי דגימת מספר "נתיבי חשיבה" מאותו מודל ובחירת התשובה שחוזרת על עצמה הכי הרבה פעמים. שלב זה חשף אתגרים מורכבים יותר.</p>
+            
+            <div class="bg-white p-8 rounded-xl shadow-lg border border-gray-200">
+                <h4 class="text-xl font-bold mb-6 text-center">שרשרת האתגרים</h4>
+                <div class="relative">
+                    <div class="border-r-2 border-gray-200 absolute h-full top-0" style="left: 1.25rem; right: auto;"></div>
+                    <ul class="space-y-8">
+                        <li class="flex items-start">
+                            <div class="flex-shrink-0 w-10 h-10 rounded-full bg-red-500 text-white flex items-center justify-center font-bold z-10">1</div>
+                            <div class="ml-4 rtl:mr-4">
+                                <h5 class="font-bold">שגיאת `KeyError`</h5>
+                                <p class="text-gray-600">השגיאה הראשונה נבעה מכך שרשימת המטלות (TASKS) בקוד הייתה ריקה. הפתרון היה פשוט: הוספת שאלות היגיון כדוגמאות לרשימה.</p>
+                            </div>
+                        </li>
+                        <li class="flex items-start">
+                            <div class="flex-shrink-0 w-10 h-10 rounded-full bg-red-500 text-white flex items-center justify-center font-bold z-10">2</div>
+                            <div class="ml-4 rtl:mr-4">
+                                <h5 class="font-bold">שגיאת `IndexError`</h5>
+                                <p class="text-gray-600">לאחר מכן, הופיעה שגיאה שהצביעה על כך שהפונקציה לייצור נתיבי חשיבה (`generate_paths`) לא הייתה מיושמת והחזירה רשימה ריקה. הפתרון: מימוש הפונקציה כך שתקרא ל-API כמספר הפעמים הנדרש.</p>
+                            </div>
+                        </li>
+                        <li class="flex items-start">
+                             <div class="flex-shrink-0 w-10 h-10 rounded-full bg-yellow-500 text-white flex items-center justify-center font-bold z-10">3</div>
+                            <div class="ml-4 rtl:mr-4">
+                                <h5 class="font-bold">שגיאת `TooManyRequests: 429`</h5>
+                                <p class="text-gray-600">זה היה האתגר הסופי והמכריע. הרצת הקוד נתקלה בחריגה ממכסת השימוש שהוקצתה ב-API של Gemini. זוהי מגבלה חיצונית של השירות.</p>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+                 <hr class="my-8 border-gray-200">
+                <div class="text-center p-6 bg-red-50 border border-red-200 rounded-lg">
+                    <h4 class="text-2xl font-bold text-red-700">🛑 תוצאה: התהליך נעצר</h4>
+                    <p class="text-red-600 mt-2">עקב מגבלת מכסת השימוש ב-API, לא ניתן היה להשלים את שלב זה והוחלט לדלג עליו. שלב זה המחיש את התלות הקריטית במגבלות של שירותי צד-שלישי בעת עבודה עם מודלי שפה.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="stage3" class="mb-24">
+            <h3 class="text-3xl font-bold text-center mb-2">שלב ג': עקביות-עצמית חוצת-מודלים</h3>
+             <p class="text-lg text-gray-600 text-center mb-12 max-w-3xl mx-auto">השלב האחרון ניסה גישה אחרת לעקביות-עצמית: במקום להריץ מודל אחד מספר פעמים, הרעיון היה להריץ מספר מודלים שונים פעם אחת לכל שאלה, ולקחת את התשובה הנפוצה ביותר. גם כאן, המציאות הטכנית הייתה מורכבת.</p>
+
+            <div class="bg-white p-8 rounded-xl shadow-lg border border-gray-200">
+                <div class="grid md:grid-cols-2 gap-8 items-center">
+                    <div>
+                        <h4 class="text-xl font-bold mb-4">האתגר והפתרון</h4>
+                        <ul class="space-y-4">
+                            <li class="flex">
+                                <span class="text-red-500 font-bold mr-2 rtl:ml-2">⚠️</span>
+                                <div>
+                                    <h5 class="font-semibold">האתגר: `IndexError`</h5>
+                                    <p class="text-sm text-gray-600">השגיאה נבעה משתי סיבות: רשימת המודלים (MODELS) הייתה ריקה, והפונקציה (`generate_one_path`) לא הייתה מיושמת.</p>
+                                </div>
+                            </li>
+                            <li class="flex">
+                                <span class="text-green-500 font-bold mr-2 rtl:ml-2">✅</span>
+                                <div>
+                                    <h5 class="font-semibold">הפתרון</h5>
+                                    <p class="text-sm text-gray-600">הוספת מודל לרשימה ומימוש הפונקציה החסרה כדי שתקרא ל-API ותחזיר תשובה.</p>
+                                </div>
+                            </li>
+                             <li class="flex">
+                                <span class="text-red-500 font-bold mr-2 rtl:ml-2">❌</span>
+                                <div>
+                                    <h5 class="font-semibold">האתגר הסופי: שגיאות `503 POST`</h5>
+                                    <p class="text-sm text-gray-600">למרות התיקונים, הרצת הקוד נתקלה בשגיאות מרובות המעידות על שגיאה בצד השרת של ה-API. כתוצאה מכך, התשובות שחזרו היו ריקות.</p>
+                                </div>
+                            </li>
+                        </ul>
+                    </div>
+                    <div class="mt-8 md:mt-0">
+                        <h4 class="text-xl font-bold mb-4 text-center">תוצאה: 0% הצלחה</h4>
+                        <div class="chart-container">
+                            <canvas id="failureChart"></canvas>
+                        </div>
+                         <p class="text-center text-sm text-gray-500 mt-2">התרשים ממחיש את הכישלון המוחלט בהשגת תוצאות תקינות עקב שגיאות השרת.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="summary" class="text-center">
+            <h3 class="text-3xl font-bold text-center mb-2">סיכום, אתגרים ומסקנות</h3>
+            <p class="text-lg text-gray-600 text-center mb-12 max-w-3xl mx-auto">הפרויקט היה מסע לימודי עם עליות ומורדות. הוא הדגים את הפוטנציאל של טכניקות פשוטות ואת המורכבות הכרוכה ביישום שיטות מתקדמות יותר בעולם האמיתי.</p>
+            
+            <div class="grid md:grid-cols-3 gap-8">
+                <div class="bg-green-50 border border-green-200 p-6 rounded-lg">
+                    <h4 class="text-xl font-bold text-green-800 mb-2">✔️ הצלחות</h4>
+                    <ul class="text-right space-y-2 text-green-900">
+                        <li class="flex items-start"><span class="mr-2 rtl:ml-2">▪️</span><span><strong>יישום CoT מוצלח:</strong> הוכח כי הנחיית "שרשרת מחשבה" היא טכניקה יעילה לשיפור פירוט ועומק התשובות.</span></li>
+                        <li class="flex items-start"><span class="mr-2 rtl:ml-2">▪️</span><span><strong>התמודדות עם שגיאות:</strong> נרכש ניסיון יקר ערך באיתור ופתרון שגיאות תכנות נפוצות.</span></li>
+                    </ul>
+                </div>
+                <div class="bg-red-50 border border-red-200 p-6 rounded-lg">
+                    <h4 class="text-xl font-bold text-red-800 mb-2">🚧 אתגרים מרכזיים</h4>
+                     <ul class="text-right space-y-2 text-red-900">
+                        <li class="flex items-start"><span class="mr-2 rtl:ml-2">▪️</span><span><strong>מגבלות API:</strong> חריגה ממכסת שימוש (`429`) ושגיאות שרת (`503`) היוו חסם מרכזי.</span></li>
+                        <li class="flex items-start"><span class="mr-2 rtl:ml-2">▪️</span><span><strong>תלות בתשתית חיצונית:</strong> ההצלחה תלויה באופן קריטי בזמינות, יציבות ומגבלות של שירותי צד-שלישי.</span></li>
+                    </ul>
+                </div>
+                <div class="bg-blue-50 border border-blue-200 p-6 rounded-lg">
+                    <h4 class="text-xl font-bold text-blue-800 mb-2">💡 מסקנות והמלצות</h4>
+                     <ul class="text-right space-y-2 text-blue-900">
+                        <li class="flex items-start"><span class="mr-2 rtl:ml-2">▪️</span><span><strong>שרשרת מחשבה (CoT)</strong> היא כלי פשוט ובעל ערך גבוה שכדאי לשלב כברירת מחדל.</span></li>
+                        <li class="flex items-start"><span class="mr-2 rtl:ml-2">▪️</span><span>בחינת טכניקות מתקדמות כמו <strong>עקביות-עצמית</strong> דורשת תכנון מוקדם של ניהול קריאות API, התחשבות במגבלות תקציב ושימוש במנגנונים לטיפול בשגיאות.</span></li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <footer class="bg-gray-800 text-white mt-20">
+        <div class="container mx-auto px-6 py-4 text-center">
+            <p>&copy; 2024 - סיכום פרויקט Reasoning. כל הזכויות שמורות.</p>
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // Chart.js implementation
+            const ctx = document.getElementById('failureChart').getContext('2d');
+            const failureChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['הצלחה כוללת'],
+                    datasets: [{
+                        label: 'אחוז הצלחה',
+                        data: [0],
+                        backgroundColor: ['rgba(239, 68, 68, 0.6)'],
+                        borderColor: ['rgba(220, 38, 38, 1)'],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100,
+                            ticks: {
+                                callback: function(value) {
+                                    return value + '%'
+                                }
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.dataset.label + ': ' + context.raw + '%';
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Smooth scrolling for desktop nav
+            const navLinks = document.querySelectorAll('nav a.nav-link');
+            navLinks.forEach(link => {
+                link.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    const targetId = this.getAttribute('href');
+                    document.querySelector(targetId).scrollIntoView({
+                        behavior: 'smooth'
+                    });
+                });
+            });
+            
+            // Mobile navigation
+            const mobileNav = document.getElementById('mobile-nav');
+            mobileNav.addEventListener('change', function() {
+                const targetId = this.value;
+                if (targetId) {
+                    document.querySelector(targetId).scrollIntoView({ behavior: 'smooth' });
+                }
+            });
+
+            // Active nav link highlighting on scroll
+            const sections = document.querySelectorAll('section');
+            const desktopNavLinks = document.querySelectorAll('.hidden.md\\:flex a.nav-link');
+
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        desktopNavLinks.forEach(link => {
+                            link.classList.toggle('active', link.getAttribute('href') === `#${entry.target.id}`);
+                        });
+                        mobileNav.value = `#${entry.target.id}`;
+                    }
+                });
+            }, { rootMargin: '-50% 0px -50% 0px' });
+
+            sections.forEach(section => {
+                observer.observe(section);
+            });
+        });
+    </script>
+</body>
+</html>
